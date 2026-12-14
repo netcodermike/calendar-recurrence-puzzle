@@ -20,15 +20,19 @@ function Read-WholeNumber($value, [string]$name, [long]$minimum, [long]$maximum)
 function Invoke-Analysis($data) {
     $year = Read-WholeNumber $data['year'] 'year' 1 9999
     $month = Read-WholeNumber $data['month'] 'month' 1 12
-    $occurrence = Read-WholeNumber $data['occurrence'] 'occurrence' 1 5
+    $last = [string]::Equals($data['occurrence'], 'last', [StringComparison]::OrdinalIgnoreCase)
+    $occurrence = if (!$last) { Read-WholeNumber $data['occurrence'] 'occurrence' 1 5 }
     $weekdays = @('Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday')
-    if ($data['weekday'] -isnot [string] -or $weekdays -notcontains $data['weekday']) {
+    $matched = @($weekdays | Where-Object {
+        [string]::Equals($_, $data['weekday'], [StringComparison]::OrdinalIgnoreCase)
+    })
+    if ($data['weekday'] -isnot [string] -or !$matched.Count) {
         throw 'weekday must be an English weekday name'
     }
-    $weekday = [DayOfWeek][Enum]::Parse([DayOfWeek], $data['weekday'], $true)
+    $weekday = [DayOfWeek][Enum]::Parse([DayOfWeek], $matched[0])
     $first = [DateTime]::new($year, $month, 1)
     $culture = [Globalization.CultureInfo]::InvariantCulture
-    $ordinal = @('first', 'second', 'third', 'fourth', 'fifth')[$occurrence - 1]
+    $ordinal = if ($last) { 'last' } else { @('first', 'second', 'third', 'fourth', 'fifth')[$occurrence - 1] }
     $label = $first.ToString('MMMM yyyy', $culture)
     $question = "What date is the $ordinal $weekday of ${label}?"
     $result = [ordered]@{ question = $question }
@@ -36,17 +40,23 @@ function Invoke-Analysis($data) {
 
     $guess = $data['answer']
     $parsed = [DateTime]::MinValue
-    if ($guess -isnot [string] -or ($guess -cne 'none' -and -not [DateTime]::TryParseExact(
-        $guess, 'yyyy-MM-dd', $culture, [Globalization.DateTimeStyles]::None, [ref]$parsed))) {
+    $isNone = [string]::Equals($guess, 'none', [StringComparison]::Ordinal)
+    $isDate = $guess -is [string] -and $guess -cmatch '\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z' -and
+        [DateTime]::TryParseExact($guess, 'yyyy-MM-dd', $culture, [Globalization.DateTimeStyles]::None, [ref]$parsed)
+    if (!$isNone -and !$isDate) {
         throw 'answer must be a Gregorian date in yyyy-MM-dd format or none'
     }
     $offset = ([int]$weekday - [int]$first.DayOfWeek + 7) % 7
-    $day = 1 + $offset + 7 * ($occurrence - 1)
+    $firstMatching = 1 + $offset
+    $daysInMonth = [DateTime]::DaysInMonth($year, $month)
+    $day = if ($last) {
+        $firstMatching + 7 * [Math]::Floor(($daysInMonth - $firstMatching) / 7)
+    } else { $firstMatching + 7 * ($occurrence - 1) }
     $solution = 'none'
-    if ($day -le [DateTime]::DaysInMonth($year, $month)) {
+    if ($day -le $daysInMonth) {
         $solution = $first.AddDays($day - 1).ToString('yyyy-MM-dd', $culture)
     }
-    $result['correct'] = $guess -ceq $solution
+    $result['correct'] = [string]::Equals($guess, $solution, [StringComparison]::Ordinal)
     $result['solution'] = $solution
     return $result
 }

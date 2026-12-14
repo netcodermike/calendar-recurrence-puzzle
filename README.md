@@ -14,7 +14,7 @@ pwsh -NoProfile -File app.ps1 sample.json
 
 Replace `sample.json` with a JSON file following the same structure. The app prints a JSON report to standard output.
 
-Choose a Gregorian year from 1 to 9999, month from 1 to 12, weekday name in English, and occurrence from 1 to 5. Omit answer to see the puzzle without a solution. To check a guess, provide a date as yyyy-MM-dd, or use none when that occurrence does not exist.
+Choose a Gregorian year from 1 to 9999, month from 1 to 12, weekday name in English, and an occurrence from 1 to 5 or the string `"last"`. Omit answer to see the puzzle without a solution. To check a guess, provide a date as yyyy-MM-dd, or use none when that occurrence does not exist.
 
 ## Verify
 

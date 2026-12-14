@@ -9,5 +9,44 @@
     "question": "What date is the fourth Thursday of November 2026?",
     "correct": true,
     "solution": "2026-11-26"
-  }
+  },
+  "edge_cases": [
+    {
+      "input": {
+        "year": 2024,
+        "month": 2,
+        "weekday": "thursday",
+        "occurrence": "last",
+        "answer": "2024-02-29"
+      },
+      "expected": {
+        "solution": "2024-02-29",
+        "correct": true
+      }
+    },
+    {
+      "input": {
+        "year": 2026,
+        "month": 2,
+        "weekday": "Sunday",
+        "occurrence": 5,
+        "answer": "no\u00adne"
+      },
+      "error": "Gregorian date"
+    },
+    {
+      "input": {
+        "year": 9999,
+        "month": 12,
+        "weekday": "Friday",
+        "occurrence": "last"
+      },
+      "expected": {
+        "question": "What date is the last Friday of December 9999?"
+      },
+      "absent": [
+        "solution"
+      ]
+    }
+  ]
 }
